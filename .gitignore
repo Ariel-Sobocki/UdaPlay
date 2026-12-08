@@ -1,0 +1,11 @@
+# Claves
+.env
+
+# Notas personales
+tarea.txt
+
+# Archivos generados
+.venv/
+chromadb/
+__pycache__/
+.ipynb_checkpoints/
