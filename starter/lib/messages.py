@@ -39,6 +39,13 @@ class AIMessage(BaseMessage):
     tool_calls: Optional[List[ToolCall]] = None
     token_usage: Optional[TokenUsage] = None
 
+    def dict(self) -> Dict:
+        data = dict(self)
+        del data["token_usage"]  # Groq no acepta este campo
+        if data["tool_calls"] is None:
+            del data["tool_calls"]  # Groq no acepta tool_calls = None
+        return data
+
 
 AnyMessage = Union[
     SystemMessage,
