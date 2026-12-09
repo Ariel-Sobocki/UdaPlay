@@ -51,8 +51,8 @@ These are the outputs saved in notebook 2. Each query prints the tools used, the
 | Who published it? | `games` | none | Nintendo. It remembered from the session that "it" is Pokémon Gold and Silver |
 | Which one was the first 3D platformer Mario game? | `mario` | dataset → judge | Super Mario 64 (Nintendo 64, 1996). Source: UdaPlay dataset |
 | Was Mortal Kombat X released for PlayStation 5? | `mortal_kombat` | dataset → judge → web | No. It was released for PS4 and runs on PS5 through backward compatibility |
-| Was Mortal Kombat X released for PlayStation 5? (agent with memory) | `memory_1` | memory → dataset → judge → web, then saved | Same answer. Source: Wikipedia |
-| Can I buy a native PS5 version of Mortal Kombat X? (agent with memory) | `memory_2` | memory only | No. Source: UdaPlay memory, with the Wikipedia URL |
+| Was Mortal Kombat X released for PlayStation 5? (agent with memory) | `memory_1` | memory → dataset → judge → web, then saved | Same answer. Source: IGN |
+| Can I buy a native PS5 version of Mortal Kombat X? (agent with memory) | `memory_2` | memory only | No. Source: UdaPlay memory, with the IGN URL |
 
 Mortal Kombat X is not in the dataset, so the judge returned `useful: False` and the agent searched the web. The last two queries are a new session, so the agent has no short-term memory of the first one: the answer comes from long-term memory.
 
@@ -103,7 +103,7 @@ No other file in `lib` was changed.
 - **Web sources are filtered.** `game_web_search` excludes Facebook, Instagram and YouTube. In my tests they returned AI-generated summaries, outdated rumors and video transcripts. The instructions also tell the agent to prefer official pages and Wikipedia over stores and forums.
 - **Backward compatibility is not a release.** A store listed a "Mortal Kombat X PS5" product, and one early version of the agent answered "yes" from it. An explicit rule fixed that.
 - **The code saves to long-term memory, not the LLM.** At first, `save_memory` was a tool and the instructions told the agent to call it after a web search. In one run the model skipped it, and nothing was saved. Now `ask_with_memory` saves every answer that used the web.
-- **The Source line has one fixed format for each tool.** When the three options were in one sentence, the model mixed them, and once it copied the template word for word.
+- **The Source line has one fixed format for each tool, in both agents.** When the options were in one sentence, the model mixed them, once it copied the template word for word, and once it cited "IGN" without the URL.
 - **The cited URLs are printed by code.** The model sometimes cited a site without its URL. `print_run` lists every page that `game_web_search` returned, under `WEB PAGES CONSULTED`.
 
 ---
