@@ -1,13 +1,13 @@
 # UdaPlay: AI Research Agent for the Video Game Industry
 
-UdaPlay answers questions about video games. It searches a local dataset of 15 games first. If an LLM judge decides that the results are not enough, it searches the web. Every answer cites its source and states a confidence level.
+UdaPlay answers questions about video games. It searches a local dataset of 20 games first. If an LLM judge decides that the results are not enough, it searches the web. Every answer cites its source and states a confidence level.
 
 This is my submission for the final project of Udacity's *Building Agents* course. **It uses Groq instead of OpenAI.** The reasons and the changes are explained [below](#why-groq-instead-of-openai).
 
 | Notebook | Content |
 |---|---|
-| [Udaplay_01_starter_project.ipynb](starter/Udaplay_01_starter_project.ipynb) | Part 1: loads the 15 games into a persistent ChromaDB collection and tests semantic search |
-| [Udaplay_02_starter_project.ipynb](starter/Udaplay_02_starter_project.ipynb) | Part 2: three tools, the agent and four sample queries |
+| [Udaplay_01_starter_project.ipynb](starter/Udaplay_01_starter_project.ipynb) | Part 1: loads the 20 games into a persistent ChromaDB collection and tests semantic search |
+| [Udaplay_02_starter_project.ipynb](starter/Udaplay_02_starter_project.ipynb) | Part 2: three tools, the agent, four sample queries and a structured JSON output |
 
 The original assignment instructions are in [starter/README.md](starter/README.md).
 
@@ -44,10 +44,25 @@ These are the outputs saved in notebook 2. Each query prints the tools used, the
 |---|---|---|---|
 | When was Pokémon Gold and Silver released? | `games` | dataset → judge | 1999. Source: UdaPlay dataset |
 | Who published it? | `games` | none | Nintendo. It remembered from the session that "it" is Pokémon Gold and Silver |
-| Which one was the first 3D platformer Mario game? | `mario` | dataset → judge → web | Super Mario 64 (Nintendo 64, 1996). Source: Wikipedia |
+| Which one was the first 3D platformer Mario game? | `mario` | dataset → judge | Super Mario 64 (Nintendo 64, 1996). Source: UdaPlay dataset |
 | Was Mortal Kombat X released for PlayStation 5? | `mortal_kombat` | dataset → judge → web | No. It was released for PS4 and runs on PS5 through backward compatibility |
 
-In the Mario query, the dataset has Super Mario 64, but the judge ruled that it does not say that it was the *first* 3D Mario game, so the agent searched the web. Mortal Kombat X is not in the dataset, so the judge returned `useful: False` and the agent searched the web.
+Mortal Kombat X is not in the dataset, so the judge returned `useful: False` and the agent searched the web.
+
+### Structured output
+
+`to_json(run)` turns the last answer of a run into JSON. The code collects `question`, `tools_used` and `web_pages` from the message history; the LLM only splits the text into `answer`, `sources` and `confidence`, validated with a Pydantic model (`UdaPlayAnswer`). Example for the Pokémon query:
+
+```json
+{
+  "answer": "1999",
+  "sources": ["UdaPlay dataset: Pokémon Gold and Silver"],
+  "confidence": "high",
+  "question": "When was Pokémon Gold and Silver released?",
+  "tools_used": ["retrieve_game", "evaluate_retrieval"],
+  "web_pages": []
+}
+```
 
 ---
 
@@ -110,9 +125,9 @@ The first run downloads the embedding model (about 80 MB). The message `GPU devi
 ## Limitations
 
 - **Groq's free plan** allows 8,000 tokens per minute and 200,000 per day for `openai/gpt-oss-20b`. A query that reaches the web uses about 6,000 tokens, so it is best to wait a minute between queries.
-- **Answers may vary between runs**, even with `temperature=0.0`. For example, the judge accepted the dataset answer for the Mario query in one run and asked for a web search in another.
+- **Answers may vary between runs**, even with `temperature=0.0`. For example, in some runs the judge accepted the dataset answer for the Mario query, and in others it asked for a web search because the dataset does not say that Super Mario 64 was the *first* 3D Mario game.
 - **Web results change over time**, and some pages are stores or forums. The agent is told to prefer official sources, but it does not always follow that rule.
-- **The dataset has only 15 games**, so most questions outside them go to the web.
+- **The dataset has only 20 games**, so most questions outside them go to the web.
 
 ---
 
