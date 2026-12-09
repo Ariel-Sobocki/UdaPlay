@@ -7,7 +7,7 @@ This is my submission for the final project of Udacity's *Building Agents* cours
 | Notebook | Content |
 |---|---|
 | [Udaplay_01_starter_project.ipynb](starter/Udaplay_01_starter_project.ipynb) | Part 1: loads the 20 games into a persistent ChromaDB collection and tests semantic search |
-| [Udaplay_02_starter_project.ipynb](starter/Udaplay_02_starter_project.ipynb) | Part 2: three tools, the agent, four sample queries and a structured JSON output |
+| [Udaplay_02_starter_project.ipynb](starter/Udaplay_02_starter_project.ipynb) | Part 2: three tools, the agent, four sample queries, a structured JSON output and long-term memory |
 
 The original assignment instructions are in [starter/README.md](starter/README.md).
 
@@ -34,6 +34,11 @@ retrieve_game ──► evaluate_retrieval ──► useful and confidence not l
 
 The agent is the `Agent` class from `lib/agents.py`. It runs as a state machine (`message_prep → llm_processor ⇄ tool_executor`) and keeps the conversation of each `session_id`. The agent's instructions set the order of the tools and the answer rules.
 
+### Memory
+
+- **Short-term memory:** `Agent` keeps the messages of each `session_id` (`ShortTermMemory` in `lib/memory.py`). That is how it answers follow-up questions such as "Who published it?".
+- **Long-term memory:** a second agent, `agent_with_memory`, first calls a fourth tool, `recall_memory`, which searches the answers that UdaPlay already found on the web. If one of them answers the question, the agent does not search the dataset or the web. After each query, `ask_with_memory` checks whether the agent used `game_web_search`, and if so it saves the question, the answer and the source URLs. The memory uses `LongTermMemory` from `lib/memory.py`, stored in the `long_term_memory` collection of the persistent `chromadb/` folder, so it survives new sessions and notebook restarts.
+
 ---
 
 ## Sample results
@@ -46,8 +51,10 @@ These are the outputs saved in notebook 2. Each query prints the tools used, the
 | Who published it? | `games` | none | Nintendo. It remembered from the session that "it" is Pokémon Gold and Silver |
 | Which one was the first 3D platformer Mario game? | `mario` | dataset → judge | Super Mario 64 (Nintendo 64, 1996). Source: UdaPlay dataset |
 | Was Mortal Kombat X released for PlayStation 5? | `mortal_kombat` | dataset → judge → web | No. It was released for PS4 and runs on PS5 through backward compatibility |
+| Was Mortal Kombat X released for PlayStation 5? (agent with memory) | `memory_1` | memory → dataset → judge → web, then saved | Same answer. Source: Wikipedia |
+| Can I buy a native PS5 version of Mortal Kombat X? (agent with memory) | `memory_2` | memory only | No. Source: UdaPlay memory, with the Wikipedia URL |
 
-Mortal Kombat X is not in the dataset, so the judge returned `useful: False` and the agent searched the web.
+Mortal Kombat X is not in the dataset, so the judge returned `useful: False` and the agent searched the web. The last two queries are a new session, so the agent has no short-term memory of the first one: the answer comes from long-term memory.
 
 ### Structured output
 
@@ -95,6 +102,8 @@ No other file in `lib` was changed.
 - **The judge is an LLM, not a distance threshold.** In notebook 1, Minecraft (a correct result) had a distance of 1.14, and Halo Infinite (a wrong result for a Mortal Kombat question) had 1.17. A fixed threshold could not separate them.
 - **Web sources are filtered.** `game_web_search` excludes Facebook, Instagram and YouTube. In my tests they returned AI-generated summaries, outdated rumors and video transcripts. The instructions also tell the agent to prefer official pages and Wikipedia over stores and forums.
 - **Backward compatibility is not a release.** A store listed a "Mortal Kombat X PS5" product, and one early version of the agent answered "yes" from it. An explicit rule fixed that.
+- **The code saves to long-term memory, not the LLM.** At first, `save_memory` was a tool and the instructions told the agent to call it after a web search. In one run the model skipped it, and nothing was saved. Now `ask_with_memory` saves every answer that used the web.
+- **The Source line has one fixed format for each tool.** When the three options were in one sentence, the model mixed them, and once it copied the template word for word.
 - **The cited URLs are printed by code.** The model sometimes cited a site without its URL. `print_run` lists every page that `game_web_search` returned, under `WEB PAGES CONSULTED`.
 
 ---
@@ -128,6 +137,7 @@ The first run downloads the embedding model (about 80 MB). The message `GPU devi
 - **Answers may vary between runs**, even with `temperature=0.0`. For example, in some runs the judge accepted the dataset answer for the Mario query, and in others it asked for a web search because the dataset does not say that Super Mario 64 was the *first* 3D Mario game.
 - **Web results change over time**, and some pages are stores or forums. The agent is told to prefer official sources, but it does not always follow that rule.
 - **The dataset has only 20 games**, so most questions outside them go to the web.
+- **Long-term memory saves every web answer as it is.** It does not check whether a saved answer is wrong or outdated, and it does not merge duplicates. The notebook starts with an empty memory (`RESET_MEMORY = True`), so the demo gives the same steps on every run.
 
 ---
 
